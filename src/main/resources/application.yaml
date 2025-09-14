@@ -1,2 +1,37 @@
-spring.application.name=food_recipe
-spring.datasource.url=
+spring:
+  application:
+    name: food_recipe
+  datasource:
+    url: jdbc:postgresql://localhost:5432/postgres
+    username: postgres
+    password: root123
+  jpa:
+    show-sql: true
+    hibernate:
+      ddl-auto: create
+#    initialization-mode: always
+#    data: classpath:/data.sql
+
+#    org.springframework.security.web.FilterChainProxy: DEBUG
+
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 15MB
+application:
+  security:
+    jwt:
+      secret-key: AbbosRejabovJavaBackendDsdfververgeggrgeveloper
+      expiration: 86400000
+      refresh-token:
+        expiration: 86400000
+
+my_token:
+  expire_pass_time: 300000
+
+imgur:
+  client-id: "8e9f7d403565d88"
+
+server:
+  servlet:
+    context-path: /api

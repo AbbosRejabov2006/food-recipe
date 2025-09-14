@@ -9,8 +9,8 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import uz.optom.market.service.CustomUserDetailsService;
-import uz.optom.market.utils.Util;
+import uz.app.food_recipe.service.CustomUserDetailsService;
+import uz.app.food_recipe.utils.Util;
 
 
 @Configuration
@@ -33,8 +33,8 @@ public class SecurityConfig {
                 csrf(AbstractHttpConfigurer::disable)
                 .cors(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(request -> {
-                    request.requestMatchers(Util.openUrl).permitAll().anyRequest().authenticated();
-//                    request.anyRequest().permitAll();
+//                    request.requestMatchers(Util.openUrl).permitAll().anyRequest().authenticated();
+                    request.anyRequest().permitAll();
                 })
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();

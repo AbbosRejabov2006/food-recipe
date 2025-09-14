@@ -7,10 +7,10 @@
     import io.jsonwebtoken.security.Keys;
     import lombok.Getter;
     import org.springframework.beans.factory.annotation.Value;
+
     import org.springframework.security.core.userdetails.UserDetails;
     import org.springframework.stereotype.Service;
-    import uz.optom.market.exception.InvalidToken;
-    import uz.optom.market.exception.TokenExpiredException;
+    import uz.app.food_recipe.entity.User;
 
     import java.security.Key;
     import java.util.Date;
@@ -36,14 +36,14 @@ public class JwtProvider {
         return claimsResolver.apply(claims);
     }
 
-    public String generateToken(CustomUserDetails userDetails) {
+    public String generateToken(User userDetails) {
 
         return generateToken(new HashMap<>(), userDetails);
     }
 
     public String generateToken(
             Map<String, Object> extraClaims,
-            CustomUserDetails userDetails
+            uz.app.food_recipe.entity.User userDetails
     ) {
         return buildToken(extraClaims, userDetails, jwtExpiration);
     }
@@ -51,7 +51,7 @@ public class JwtProvider {
 
     private String buildToken(
             Map<String, Object> extraClaims,
-            CustomUserDetails userDetails,
+            User userDetails,
             long expiration
     ) {
         extraClaims.put("userId", userDetails.getId());
@@ -64,7 +64,7 @@ public class JwtProvider {
                 .signWith(getSignInKey(), SignatureAlgorithm.HS256)
                 .compact();
     }
-    public Map<String, Object> generateTokenWithExpiration(CustomUserDetails userDetails) {
+    public Map<String, Object> generateTokenWithExpiration(User userDetails) {
         Map<String, Object> extraClaims = new HashMap<>();
         extraClaims.put("userId", userDetails.getId());
 
@@ -78,15 +78,15 @@ public class JwtProvider {
         return response;
     }
 
-    public void validateToken(String token, UserDetails userDetails) throws TokenExpiredException, InvalidToken {
+    public void validateToken(String token, UserDetails userDetails) {
         final String username = extractUsername(token);
 
         if (isTokenExpired(token)) {
-            throw new TokenExpiredException();
+            throw new RuntimeException("Token has expired");
         }
 
         if (!username.equals(userDetails.getUsername())) {
-            throw new InvalidToken();
+            throw new RuntimeException("Username does not match");
         }
     }
 

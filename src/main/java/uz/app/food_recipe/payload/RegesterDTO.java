@@ -1,4 +1,10 @@
 package uz.app.food_recipe.payload;
 
-public class RegesterDTO {
+public record RegesterDTO(
+        String name,
+        String email,
+        String password,
+        String confirmPassword
+) {
+
 }

@@ -2,27 +2,26 @@ package uz.app.food_recipe.config.security;
 
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.util.AntPathMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
-import uz.optom.market.entity.AnonimUser;
-import uz.optom.market.exception.InvalidToken;
-import uz.optom.market.exception.TokenExpiredException;
-import uz.optom.market.repository.*;
-import uz.optom.market.service.CustomUserDetailsService;
-import uz.optom.market.utils.Util;
+import uz.app.food_recipe.service.CustomUserDetailsService;
+import uz.app.food_recipe.utils.Util;
+
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Optional;
+import java.util.*;
 
 @Component
 @Slf4j
@@ -30,20 +29,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtProvider jwtProvider;
     private final CustomUserDetailsService userDetailsService;
-    private final AnonimUserRepository anonimUserRepository;
-    private final BasketRepository basketRepository;
-    private final BasketProductRepository basketProductRepository;
-    private final SubProductRepository subProductRepository;
-    private final PasswordEncoder passwordEncoder;
 
-    public JwtAuthenticationFilter(JwtProvider jwtProvider, BasketProductRepository basketProductRepository, BasketRepository basketRepository, CustomUserDetailsService userDetailsService, AnonimUserRepository anonimUserRepository, SubProductRepository productRepository, PasswordEncoder passwordEncoder) {
+
+    public JwtAuthenticationFilter(JwtProvider jwtProvider, CustomUserDetailsService userDetailsService) {
         this.jwtProvider = jwtProvider;
         this.userDetailsService = userDetailsService;
-        this.anonimUserRepository = anonimUserRepository;
-        this.basketRepository = basketRepository;
-        this.basketProductRepository = basketProductRepository;
-        this.subProductRepository = productRepository;
-        this.passwordEncoder = passwordEncoder;
     }
 
     @Override
@@ -53,57 +43,47 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             FilterChain filterChain
     ) throws IOException {
         try {
-//            System.out.println(SecurityContextHolder.getContext().getAuthentication().getPrincipal());
-            final String jwt = getToken(request);
-            if (jwt == null) {
-                String remoteAddr = request.getRemoteAddr();
-                Optional<AnonimUser> byUsername = anonimUserRepository.findByUsername(remoteAddr);
-                if (byUsername.isEmpty()) {
-                    AnonimUser anonimUser = new AnonimUser();
-                    anonimUser.setRole("ANONIMUSER");
-//                    anonimUser.setPassword(passwordEncoder.encode("root123"));
-                    anonimUser.setWishlist(new ArrayList<>());
-                    anonimUser.setUsername(remoteAddr);
-                    anonimUserRepository.save(anonimUser);
-                }
-                UserDetails userDetails =    this.userDetailsService.loadUserByUsername(remoteAddr);
-                UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
-                        userDetails,
-                        null,
-                        userDetails.getAuthorities()
-                );
-                authToken.setDetails(
-                        new WebAuthenticationDetailsSource().buildDetails(request)
-                );
-                SecurityContextHolder.getContext().setAuthentication(authToken);
-                System.out.println(SecurityContextHolder.getContext().getAuthentication().getPrincipal());
+            if (!requiredBearer(request.getServletPath())) {
                 filterChain.doFilter(request, response);
                 return;
             }
+            System.out.println("ishladi");
 
-//            if (!requiredBearer(request.getServletPath())) {
-//
-//            }
-//            System.out.println("ishladi");
+            final String jwt = getToken(request);
 
-
-            else  {
+            if (jwt != null) {
                 setAuthentication(jwt, request, response);
-                filterChain.doFilter(request, response);
             }
+            System.out.println(SecurityContextHolder.getContext().getAuthentication().getPrincipal());
+            filterChain.doFilter(request, response);
 
-        } catch (JwtException | TokenExpiredException | InvalidToken e) {
-            response.sendError(HttpServletResponse.SC_FORBIDDEN, e.getMessage());
         } catch (Exception e) {
-            response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "Internal server error");
+            System.out.println(e.getMessage());
         }
     }
 
-    private void setAuthentication(String jwt, HttpServletRequest request, HttpServletResponse response) throws TokenExpiredException, InvalidToken {
+    private String isNew(HttpServletRequest request, HttpServletResponse response) {
+        for (Cookie cookie : request.getCookies()) {
+            if (Objects.equals(cookie.getName(),"OPTOM_UNIQUE_KEY")){
+                System.out.println(cookie.getValue());
+                return cookie.getValue();
+            }
+        }
+        String string = UUID.randomUUID().toString();
+        Cookie cookie = new Cookie("OPTOM_UNIQUE_KEY", string);
+        cookie.setMaxAge(10 * 365 * 24 * 60 * 60);
+        cookie.setPath("/");
+        cookie.setHttpOnly(true);
+        cookie.setSecure(false);
+        response.addCookie(cookie);
+        return string;
+    }
+
+    private void setAuthentication(String jwt, HttpServletRequest request, HttpServletResponse response) {
         final String username = jwtProvider.extractUsername(jwt);
         if (username != null) {
-            UserDetails userDetails = this.userDetailsService.loadUserByUsername(username);
-
+            UserDetails userDetails = userDetailsService.loadUserByUsername(username);
+            System.out.println(userDetails);
             jwtProvider.validateToken(jwt, userDetails);
 
             UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(

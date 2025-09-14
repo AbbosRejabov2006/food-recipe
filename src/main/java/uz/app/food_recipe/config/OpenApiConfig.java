@@ -25,18 +25,10 @@ import org.springframework.context.annotation.Configuration;
         ),
         servers = {
 
-                @Server(
-                        description = "Global ENV",
-                        url = "http://95.130.227.19:8080/api"
-                ),@Server(
+               @Server(
                         description = "Global ENV",
                         url = "http://localhost:8080/api"
-                ),@Server(
-                        description = "Global ENV",
-                        url = "http://10.10.3.107:8080/api"
                 )
-
-
         },
         security = @SecurityRequirement(name = "bearerAuth")
 )

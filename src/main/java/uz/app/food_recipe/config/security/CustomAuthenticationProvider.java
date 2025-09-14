@@ -7,7 +7,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
-import uz.optom.market.service.CustomUserDetailsService;
+import uz.app.food_recipe.entity.User;
+import uz.app.food_recipe.service.CustomUserDetailsService;
 
 import java.util.Objects;
 
@@ -27,12 +28,12 @@ public class CustomAuthenticationProvider implements AuthenticationProvider {
     public Authentication authenticate(Authentication authentication) throws AuthenticationException {
         String username = authentication.getName();
         String password = authentication.getCredentials().toString();
-        CustomUserDetails user = userDetailsService.loadUserByUsername(username);
+        User user = (User) userDetailsService.loadUserByUsername(username);
 
         if (Objects.equals(user.getRole(),"ANONIMUSER")){
             return new UsernamePasswordAuthenticationToken(user, password, user.getAuthorities());
         }
-        if (user != null && !user.getCanLogin()) {
+        if (user != null && !user.isEnabled()) {
             throw new BadCredentialsException("Forbidden!");
         } else if (user == null || !passwordEncoder.matches(password, user.getPassword())) {
             throw new BadCredentialsException("Bad credentials");

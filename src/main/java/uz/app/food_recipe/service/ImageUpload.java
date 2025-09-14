@@ -1,5 +1,6 @@
 package uz.app.food_recipe.service;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -9,15 +10,13 @@ import uz.app.food_recipe.config.ImgurClient;
 import java.util.Map;
 
 @Service
+@RequiredArgsConstructor
 public class ImageUpload {
     private final ImgurClient imgurClient;
-    private final String clientId;
+    private final String clientId="8e9f7d403565d88";
 
 
-    public ImageUpload(ImgurClient imgurClient, @Value("${imgur.client-id}") String clientId) {
-        this.imgurClient = imgurClient;
-        this.clientId = clientId;
-    }
+
 
     public String uploadImage(MultipartFile file) {
         if (file.isEmpty()) throw new RuntimeException("File is empty");
